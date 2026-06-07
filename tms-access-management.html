@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مدیریت دسترسی کاربران - TMS</title>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:Vazirmatn,sans-serif;font-size:14px;color:#1d2129;background:#f5f7fa;min-height:100vh;line-height:1.6}
+    button{font-family:inherit;cursor:pointer;border:none;outline:none}
+    input,select{font-family:inherit;font-size:14px}
+    .view{display:none}.view.active{display:block}
+    .page{padding:24px;max-width:1400px;margin:0 auto}
+    .top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+    .page-title{font-size:18px;font-weight:700;color:#1d2129}
+    .top-bar-left{display:flex;align-items:center;gap:12px}
+    .top-bar-right{display:flex;align-items:center;gap:12px}
+    .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:6px;font-size:14px;font-weight:500;transition:all .2s ease;border:1px solid transparent}
+    .btn-primary{background:#1677ff;color:#fff}.btn-primary:hover{background:#4096ff}
+    .btn-danger{background:#ff4d4f;color:#fff}.btn-danger:hover{background:#ff7875}
+    .btn-secondary{background:#fff;color:#1d2129;border-color:#e5e7eb}.btn-secondary:hover{background:#f5f5f5}
+    .btn-sm{padding:4px 12px;font-size:13px}
+    .btn-icon{padding:6px;border-radius:6px;background:transparent;display:inline-flex;align-items:center;justify-content:center}
+    .btn-icon.edit{color:#1677ff}.btn-icon.edit:disabled{color:#d1d5db;cursor:not-allowed;opacity:.5}
+    .btn-icon.delete{color:#ff4d4f}
+    .btn-back{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;background:#fff;border:1px solid #e5e7eb;border-radius:6px;color:#1d2129;transition:all .2s}
+    .btn-back:hover{background:#f5f5f5}
+    .breadcrumb{font-size:16px;font-weight:700;color:#1d2129}
+    .filter-bar{background:#fff;border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.06);display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+    .filter-group{display:flex;flex-direction:column;gap:4px;min-width:160px;flex:1}
+    .filter-group label{font-size:13px;color:#6b7280;font-weight:500}
+    .filter-group input,.filter-group select{padding:8px 12px;border:1px solid #e5e7eb;border-radius:6px;width:100%;transition:border-color .2s,box-shadow .2s}
+    .filter-group input:focus,.filter-group select:focus{border-color:#1677ff;box-shadow:0 0 0 2px rgba(22,119,255,.15);outline:none}
+    .filter-actions{display:flex;gap:8px;align-items:flex-end}
+    .chip-tag{display:inline-flex;align-items:center;gap:6px;background:#f5f5f5;color:#1d2129;border-radius:16px;padding:4px 10px;font-size:13px}
+    .chip-tag .chip-remove{background:none;border:none;color:#6b7280;cursor:pointer;padding:0;display:flex;align-items:center}
+    .chip-tag .chip-remove:hover{color:#ff4d4f}
+    .grid-card{background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.08);overflow:hidden}
+    .grid-wrapper{overflow-x:auto}
+    table.data-grid{width:100%;border-collapse:collapse;min-width:900px}
+    table.data-grid thead th{background:#f5f7fa;padding:12px 16px;text-align:right;font-weight:600;font-size:13px;color:#1d2129;border-bottom:1px solid #e5e7eb;white-space:nowrap;position:sticky;top:0;z-index:1}
+    table.data-grid tbody td{padding:12px 16px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#1d2129}
+    table.data-grid tbody tr:nth-child(even){background:#fafafa}
+    table.data-grid tbody tr:nth-child(odd){background:#fff}
+    table.data-grid tbody tr.clickable{cursor:pointer}
+    table.data-grid tbody tr.clickable:hover{background:#e8f4ff}
+    table.data-grid tbody tr.selected-row{background:#e8f4ff}
+    .empty-state{text-align:center;padding:48px 24px;color:#6b7280}
+    .empty-state i{margin-bottom:12px;opacity:.4}
+    .empty-state p{font-size:15px}
+    .bulk-actions{margin-bottom:12px}
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:1000;padding:24px}
+    .modal-overlay.open{display:flex}
+    .modal{background:#fff;border-radius:12px;width:100%;max-width:560px;max-height:90vh;display:flex;flex-direction:column;animation:modalIn .25s ease;box-shadow:0 8px 32px rgba(0,0,0,.15)}
+    @keyframes modalIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+    .modal-header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #e5e7eb}
+    .modal-header h3{font-size:16px;font-weight:700}
+    .modal-close{background:none;border:none;color:#6b7280;cursor:pointer;padding:4px;display:flex;border-radius:4px}
+    .modal-close:hover{background:#f5f5f5;color:#1d2129}
+    .modal-body{padding:20px;overflow-y:auto;flex:1}
+    .modal-footer{padding:16px 20px;border-top:1px solid #e5e7eb;display:flex;justify-content:flex-start;gap:8px}
+    .form-field{margin-bottom:16px}
+    .form-field label{display:block;font-size:13px;font-weight:500;color:#1d2129;margin-bottom:6px}
+    .form-field input[type=text],.form-field input[type=number],.form-field input[type=email]{width:100%;padding:8px 12px;border:1px solid #e5e7eb;border-radius:6px;transition:border-color .2s,box-shadow .2s}
+    .form-field input:focus{border-color:#1677ff;box-shadow:0 0 0 2px rgba(22,119,255,.15);outline:none}
+    .form-field input:read-only{background:#f5f5f5;color:#6b7280}
+    .form-field .error-msg{color:#ff4d4f;font-size:12px;margin-top:4px}
+    .radio-group{display:flex;flex-wrap:wrap;gap:16px}
+    .radio-group label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:14px}
+    .radio-group input[type=radio]{accent-color:#1677ff;width:16px;height:16px}
+    .multi-select{position:relative}
+    .multi-select-trigger{width:100%;padding:8px 12px;border:1px solid #e5e7eb;border-radius:6px;background:#fff;text-align:right;display:flex;justify-content:space-between;align-items:center;cursor:pointer;transition:border-color .2s}
+    .multi-select-trigger:hover:not(.disabled){border-color:#1677ff}
+    .multi-select-trigger.disabled{background:#f5f5f5;color:#6b7280;cursor:not-allowed;opacity:.5}
+    .multi-select-trigger .badge{background:#1677ff;color:#fff;border-radius:10px;padding:0 8px;font-size:12px;margin-right:8px}
+    .multi-select-panel{position:absolute;top:calc(100% + 4px);right:0;left:0;background:#fff;border:1px solid #e5e7eb;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.1);z-index:50;display:none;max-height:260px;overflow:hidden;flex-direction:column}
+    .multi-select-panel.open{display:flex}
+    .multi-select-search{padding:8px;border-bottom:1px solid #e5e7eb}
+    .multi-select-search input{width:100%;padding:6px 10px;border:1px solid #e5e7eb;border-radius:4px;font-size:13px}
+    .multi-select-all{padding:8px 12px;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+    .multi-select-all:hover{background:#f5f7fa}
+    .multi-select-options{overflow-y:auto;max-height:180px}
+    .multi-select-option{padding:8px 12px;display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+    .multi-select-option:hover{background:#e8f4ff}
+    .multi-select-option input{accent-color:#1677ff}
+    .chips-container{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+    .chip{background:#e8f4ff;color:#1677ff;border-radius:16px;padding:4px 10px;font-size:12px;display:inline-flex;align-items:center;gap:4px}
+    .chip-remove{background:none;border:none;color:#1677ff;cursor:pointer;padding:0;display:flex;font-size:14px;line-height:1}
+    .chip-remove:hover{color:#ff4d4f}
+    .toast-container{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:2000;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+    .toast{padding:12px 20px;border-radius:8px;color:#fff;font-size:14px;font-weight:500;box-shadow:0 4px 12px rgba(0,0,0,.15);animation:toastIn .3s ease;pointer-events:auto;min-width:280px;text-align:center}
+    .toast.success{background:#52c41a}.toast.error{background:#ff4d4f}.toast.info{background:#1677ff}.toast.warning{background:#faad14}
+    @keyframes toastIn{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+    .confirm-list{margin:12px 0;padding:12px;background:#f5f7fa;border-radius:6px;max-height:150px;overflow-y:auto}
+    .confirm-list li{font-size:13px;padding:4px 0;color:#1d2129;list-style:none}
+    .confirm-list li::before{content:"• ";color:#ff4d4f}
+    .cascade-warning{color:#faad14;font-size:13px;margin-bottom:8px}
+    .step-hidden{display:none}
+    .ops-cell{display:flex;gap:4px;align-items:center}
+    .amount-dash{color:#6b7280}
+    input[type=checkbox]{accent-color:#1677ff;width:16px;height:16px;cursor:pointer}
+    .cs-wrapper{width:100%}
+    .cs-trigger{width:100%;padding:8px 12px;border:1px solid #e5e7eb;border-radius:6px;background:#fff;text-align:right;display:flex;justify-content:space-between;align-items:center;cursor:pointer;transition:border-color .2s}
+    .cs-trigger:hover:not(:disabled):not(.disabled){border-color:#1677ff}
+    .cs-trigger:disabled,.cs-trigger.disabled{background:#f5f5f5;color:#6b7280;cursor:not-allowed;opacity:.5}
+    .cs-panel{display:none;flex-direction:column;margin-top:4px;background:#fff;border:1px solid #e5e7eb;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.1);max-height:260px;overflow:hidden}
+    .cs-panel.open{display:flex}
+    .cs-search-wrap{padding:8px;border-bottom:1px solid #e5e7eb}
+    .cs-search-wrap input{width:100%;padding:6px 10px;border:1px solid #e5e7eb;border-radius:4px;font-size:13px}
+    .cs-select-all-row{padding:8px 12px;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+    .cs-select-all-row:hover{background:#f5f7fa}
+    .cs-options-list{overflow-y:auto;max-height:180px}
+    .cs-option{padding:8px 12px;display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+    .cs-option:hover{background:#e8f4ff}
+    .cs-option input{accent-color:#1677ff}
+    .cs-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+    .cs-chip{background:#e8f4ff;color:#1677ff;border-radius:16px;padding:4px 10px;font-size:12px;display:inline-flex;align-items:center;gap:4px}
+    .cs-chip-x{background:none;border:none;color:#1677ff;cursor:pointer;padding:0;display:flex;font-size:14px;line-height:1}
+    .cs-chip-x:hover{color:#ff4d4f}
+    .cs-badge{background:#1677ff;color:#fff;border-radius:10px;padding:0 8px;font-size:12px;margin-right:8px}
+    .cs-empty{padding:12px;text-align:center;color:#6b7280;font-size:13px}
+  </style>
+</head>
+<body>
+  <div id="toast-container" class="toast-container"></div>
+
+  <div id="view-users" class="view">
+    <div class="page">
+      <div class="top-bar">
+        <div class="top-bar-left">
+          <button class="btn btn-secondary" id="users-export-btn"><i data-lucide="download" style="width:16px;height:16px"></i> خروجی اکسل</button>
+        </div>
+        <div class="top-bar-right"><h1 class="page-title">مدیریت کاربران</h1></div>
+      </div>
+      <div class="filter-bar" id="users-filter-bar">
+        <div class="filter-group"><label>نام کاربر</label><input type="text" id="filter-user-name" placeholder="جستجو بر اساس نام"></div>
+        <div class="filter-group"><label>شماره موبایل</label><input type="text" id="filter-user-mobile" placeholder="جستجو بر اساس موبایل"></div>
+        <div class="filter-actions">
+          <button class="btn btn-primary" id="users-search-btn">جستجو</button>
+          <button class="btn btn-secondary" id="users-clear-btn">پاک کردن فیلتر</button>
+        </div>
+      </div>
+      <div class="grid-card"><div class="grid-wrapper" id="users-grid"></div></div>
+    </div>
+  </div>
+
+  <div id="view-accesses" class="view">
+    <div class="page">
+      <div class="top-bar">
+        <div class="top-bar-left">
+          <button class="btn btn-secondary" id="access-export-btn"><i data-lucide="download" style="width:16px;height:16px"></i> خروجی اکسل</button>
+        </div>
+        <div class="top-bar-right">
+          <span class="breadcrumb" id="access-breadcrumb">کاربران &gt; دسترسی‌ها</span>
+          <button class="btn-back" id="access-back-btn"><i data-lucide="arrow-right" style="width:16px;height:16px"></i> بازگشت</button>
+        </div>
+      </div>
+      <div class="filter-bar" id="access-filter-bar">
+        <div class="filter-group" id="mobile-chip-group" style="display:none"><label>شماره موبایل</label><div id="mobile-chip-container"></div></div>
+        <div class="filter-group"><label>عنوان دسترسی</label><input type="text" id="filter-access-title" placeholder="جستجو بر اساس عنوان"></div>
+        <div class="filter-group"><label>نوع دسترسی</label>
+          <select id="filter-access-type"><option value="">همه</option><option value="statement">صورت‌حساب</option><option value="transfer">انتقال وجه داخلی</option><option value="balance_alert">هشدار مانده حساب</option></select>
+        </div>
+        <div class="filter-actions">
+          <button class="btn btn-primary" id="access-search-btn">جستجو</button>
+          <button class="btn btn-secondary" id="access-clear-btn">پاک کردن فیلتر</button>
+        </div>
+      </div>
+      <div id="bulk-delete-container" class="bulk-actions" style="display:none">
+        <button class="btn btn-danger" id="bulk-delete-btn">حذف دسترسی‌های انتخابی (0)</button>
+      </div>
+      <div class="grid-card"><div class="grid-wrapper" id="access-grid"></div></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="grant-modal-overlay">
+    <div class="modal" id="grant-modal">
+      <div class="modal-header"><h3 id="grant-modal-title">اعطای دسترسی جدید</h3><button class="modal-close" data-close="grant"><i data-lucide="x" style="width:18px;height:18px"></i></button></div>
+      <div class="modal-body" id="grant-modal-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="grant-save-btn">تایید</button>
+        <button class="btn btn-secondary" data-close="grant">بستن</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="edit-modal-overlay">
+    <div class="modal" id="edit-modal">
+      <div class="modal-header"><h3>ویرایش دسترسی</h3><button class="modal-close" data-close="edit"><i data-lucide="x" style="width:18px;height:18px"></i></button></div>
+      <div class="modal-body" id="edit-modal-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="edit-save-btn">تایید اطلاعات</button>
+        <button class="btn btn-secondary" data-close="edit">بستن</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="delete-modal-overlay">
+    <div class="modal" id="delete-modal">
+      <div class="modal-header"><h3>حذف دسترسی</h3><button class="modal-close" data-close="delete"><i data-lucide="x" style="width:18px;height:18px"></i></button></div>
+      <div class="modal-body" id="delete-modal-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-danger" id="delete-confirm-btn">بله</button>
+        <button class="btn btn-secondary" data-close="delete">خیر</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="confirm-modal-overlay">
+    <div class="modal" id="confirm-modal">
+      <div class="modal-header"><h3>تأیید</h3><button class="modal-close" data-close="confirm"><i data-lucide="x" style="width:18px;height:18px"></i></button></div>
+      <div class="modal-body" id="confirm-modal-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="confirm-yes-btn">بله</button>
+        <button class="btn btn-secondary" data-close="confirm">خیر</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const BANKS = { 'ملت': { accounts: ['1111111','2222222','3333333'] }, 'ملی': { accounts: ['4444444','5555555'] }, 'صادرات': { accounts: ['6666666','7777777','8888888'] }, 'تجارت': { accounts: ['252759794','9999999','1010101'] }, 'پاسارگاد': { accounts: ['2020202','3030303'] }, 'پارسیان': { accounts: ['4040404','5050505'] }, 'سامان': { accounts: ['6060606'] } };
+const TEAMS = ['خزانه‌داری','مغایرت‌گیری','بک‌آفیس'];
+const ACCESS_TYPE_LABELS = { statement:'صورت‌حساب', transfer:'انتقال وجه داخلی', balance_alert:'هشدار مانده حساب' };
+
+const MockDB = {
+  users: [
+    { id:'u1', name:'علی رضایی', mobile:'09121234567', email:'ali.rezaei@company.ir', team:'خزانه‌داری' },
+    { id:'u2', name:'مریم احمدی', mobile:'09351234568', email:'maryam.ahmadi@company.ir', team:'مغایرت‌گیری' },
+    { id:'u3', name:'حسین محمدی', mobile:'09901234569', email:'hosein.mohammadi@company.ir', team:'بک‌آفیس' },
+    { id:'u4', name:'فاطمه کریمی', mobile:'09111234560', email:'fatemeh.karimi@company.ir', team:'خزانه‌داری' },
+    { id:'u5', name:'رضا نجفی', mobile:'09361234561', email:'reza.najafi@company.ir', team:'مغایرت‌گیری' },
+    { id:'u6', name:'زهرا موسوی', mobile:'09151234562', email:'zahra.mousavi@company.ir', team:'بک‌آفیس' },
+    { id:'u7', name:'محمد حسینی', mobile:'09191234563', email:'mohammad.hoseini@company.ir', team:'خزانه‌داری' },
+    { id:'u8', name:'سارا صادقی', mobile:'09371234564', email:'sara.sadeghi@company.ir', team:'مغایرت‌گیری' },
+    { id:'u9', name:'امیر تهرانی', mobile:'09121234565', email:'amir.tehrani@company.ir', team:'بک‌آفیس' },
+    { id:'u10', name:'نیلوفر اکبری', mobile:'09351234566', email:'niloofar.akbari@company.ir', team:'خزانه‌داری' }
+  ],
+  accesses: [
+    { id:'a1', userId:'u1', userMobile:'09121234567', accessTitle:'بانک تجارت', accessType:'statement', accessLevel:'bank', bankName:'تجارت', accountNumber:null, minTransferAmount:null, maxTransferAmount:null, description:'مشاهده صورت حساب و دریافت گزارشات مربوطه همه حساب‌های بانک', createdAt:'1403/02/10', createdBy:'مدیر سیستم', updatedAt:null, updatedBy:null, deletedAt:null, deletedBy:null, isDeleted:false },
+    { id:'a2', userId:'u1', userMobile:'09121234567', accessTitle:'بانک تجارت', accessType:'transfer', accessLevel:'bank', bankName:'تجارت', accountNumber:null, minTransferAmount:5000000, maxTransferAmount:500000000, description:'انتقال وجه داخلی از مبدا همه حساب‌های این بانک', createdAt:'1403/02/11', createdBy:'مدیر سیستم', updatedAt:null, updatedBy:null, deletedAt:null, deletedBy:null, isDeleted:false },
+    { id:'a3', userId:'u1', userMobile:'09121234567', accessTitle:'حساب 252759794', accessType:'balance_alert', accessLevel:'account', bankName:'تجارت', accountNumber:'252759794', minTransferAmount:null, maxTransferAmount:null, description:'دریافت هشدار های مربوط به مانده این حساب', createdAt:'1403/02/12', createdBy:'مدیر سیستم', updatedAt:null, updatedBy:null, deletedAt:null, deletedBy:null, isDeleted:false },
+    { id:'a4', userId:'u2', userMobile:'09351234568', accessTitle:'بانک ملت', accessType:'statement', accessLevel:'bank', bankName:'ملت', accountNumber:null, minTransferAmount:null, maxTransferAmount:null, description:'مشاهده صورت حساب و دریافت گزارشات مربوطه همه حساب‌های بانک', createdAt:'1403/01/15', createdBy:'مدیر سیستم', updatedAt:null, updatedBy:null, deletedAt:null, deletedBy:null, isDeleted:false },
+    { id:'a5', userId:'u2', userMobile:'09351234568', accessTitle:'بانک ملت', accessType:'transfer', accessLevel:'bank', bankName:'ملت', accountNumber:null, minTransferAmount:1000000, maxTransferAmount:100000000, description:'انتقال وجه داخلی از مبدا همه حساب‌های این بانک', createdAt:'1403/01/16', createdBy:'مدیر سیستم', updatedAt:null, updatedBy:null, deletedAt:null, deletedBy:null, isDeleted:false },
+    { id:'a6', userId:'u2', userMobile:'09351234568', accessTitle:'حساب 4444444', accessType:'balance_alert', accessLevel:'account', bankName:'ملی', accountNumber:'4444444', minTransferAmount:null, maxTransferAmount:null, description:'دریافت هشدار های مربوط به مانده این حساب', createdAt:'1403/01/20', createdBy:'مدیر سیستم', updatedAt:null, updatedBy:null, deletedAt:null, deletedBy:null, isDeleted:false },
+    { id:'a7', userId:'u3', userMobile:'09901234569', accessTitle:'حساب 6666666', accessType:'statement', accessLevel:'account', bankName:'صادرات', accountNumber:'6666666', minTransferAmount:null, maxTransferAmount:null, description:'مشاهده صورت حساب و دریافت گزارشات مربوطه این حساب', createdAt:'1403/03/05', createdBy:'مدیر سیستم', updatedAt:null, updatedBy:null, deletedAt:null, deletedBy:null, isDeleted:false },
+    { id:'a8', userId:'u3', userMobile:'09901234569', accessTitle:'حساب 6666666', accessType:'transfer', accessLevel:'account', bankName:'صادرات', accountNumber:'6666666', minTransferAmount:2000000, maxTransferAmount:200000000, description:'انتقال وجه داخلی از مبدا این حساب', createdAt:'1403/03/06', createdBy:'مدیر سیستم', updatedAt:null, updatedBy:null, deletedAt:null, deletedBy:null, isDeleted:false },
+    { id:'a9', userId:'u4', userMobile:'09111234560', accessTitle:'بانک پاسارگاد', accessType:'statement', accessLevel:'bank', bankName:'پاسارگاد', accountNumber:null, minTransferAmount:null, maxTransferAmount:null, description:'مشاهده صورت حساب و دریافت گزارشات مربوطه همه حساب‌های بانک', createdAt:'1403/02/25', createdBy:'مدیر سیستم', updatedAt:null, updatedBy:null, deletedAt:null, deletedBy:null, isDeleted:false },
+    { id:'a10', userId:'u4', userMobile:'09111234560', accessTitle:'بانک پاسارگاد', accessType:'balance_alert', accessLevel:'bank', bankName:'پاسارگاد', accountNumber:null, minTransferAmount:null, maxTransferAmount:null, description:'دریافت هشدار های مربوط به مانده کل حساب‌های بانک', createdAt:'1403/02/26', createdBy:'مدیر سیستم', updatedAt:null, updatedBy:null, deletedAt:null, deletedBy:null, isDeleted:false },
+    { id:'a11', userId:'u5', userMobile:'09361234561', accessTitle:'حساب 5050505', accessType:'statement', accessLevel:'account', bankName:'پارسیان', accountNumber:'5050505', minTransferAmount:null, maxTransferAmount:null, description:'مشاهده صورت حساب و دریافت گزارشات مربوطه این حساب', createdAt:'1403/01/08', createdBy:'مدیر سیستم', updatedAt:null, updatedBy:null, deletedAt:null, deletedBy:null, isDeleted:false },
+    { id:'a12', userId:'u5', userMobile:'09361234561', accessTitle:'حساب 5050505', accessType:'transfer', accessLevel:'account', bankName:'پارسیان', accountNumber:'5050505', minTransferAmount:null, maxTransferAmount:50000000, description:'انتقال وجه داخلی از مبدا این حساب', createdAt:'1403/01/09', createdBy:'مدیر سیستم', updatedAt:null, updatedBy:null, deletedAt:null, deletedBy:null, isDeleted:false },
+    { id:'a13', userId:'u6', userMobile:'09151234562', accessTitle:'بانک سامان', accessType:'statement', accessLevel:'bank', bankName:'سامان', accountNumber:null, minTransferAmount:null, maxTransferAmount:null, description:'مشاهده صورت حساب و دریافت گزارشات مربوطه همه حساب‌های بانک', createdAt:'1403/03/15', createdBy:'مدیر سیستم', updatedAt:null, updatedBy:null, deletedAt:null, deletedBy:null, isDeleted:false },
+    { id:'a14', userId:'u7', userMobile:'09191234563', accessTitle:'بانک ملی', accessType:'statement', accessLevel:'bank', bankName:'ملی', accountNumber:null, minTransferAmount:null, maxTransferAmount:null, description:'مشاهده صورت حساب و دریافت گزارشات مربوطه همه حساب‌های بانک', createdAt:'1403/02/01', createdBy:'مدیر سیستم', updatedAt:null, updatedBy:null, deletedAt:null, deletedBy:null, isDeleted:false },
+    { id:'a15', userId:'u7', userMobile:'09191234563', accessTitle:'بانک ملی', accessType:'transfer', accessLevel:'bank', bankName:'ملی', accountNumber:null, minTransferAmount:10000000, maxTransferAmount:1000000000, description:'انتقال وجه داخلی از مبدا همه حساب‌های این بانک', createdAt:'1403/02/02', createdBy:'مدیر سیستم', updatedAt:null, updatedBy:null, deletedAt:null, deletedBy:null, isDeleted:false },
+    { id:'a16', userId:'u8', userMobile:'09371234564', accessTitle:'حساب 7777777', accessType:'statement', accessLevel:'account', bankName:'صادرات', accountNumber:'7777777', minTransferAmount:null, maxTransferAmount:null, description:'مشاهده صورت حساب و دریافت گزارشات مربوطه این حساب', createdAt:'1403/03/20', createdBy:'مدیر سیستم', updatedAt:null, updatedBy:null, deletedAt:null, deletedBy:null, isDeleted:false },
+    { id:'a17', userId:'u8', userMobile:'09371234564', accessTitle:'حساب 7777777', accessType:'balance_alert', accessLevel:'account', bankName:'صادرات', accountNumber:'7777777', minTransferAmount:null, maxTransferAmount:null, description:'دریافت هشدار های مربوط به مانده این حساب', createdAt:'1403/03/21', createdBy:'مدیر سیستم', updatedAt:null, updatedBy:null, deletedAt:null, deletedBy:null, isDeleted:false },
+    { id:'a18', userId:'u9', userMobile:'09121234565', accessTitle:'بانک پارسیان', accessType:'statement', accessLevel:'bank', bankName:'پارسیان', accountNumber:null, minTransferAmount:null, maxTransferAmount:null, description:'مشاهده صورت حساب و دریافت گزارشات مربوطه همه حساب‌های بانک', createdAt:'1403/01/25', createdBy:'مدیر سیستم', updatedAt:null, updatedBy:null, deletedAt:null, deletedBy:null, isDeleted:false },
+    { id:'a19', userId:'u10', userMobile:'09351234566', accessTitle:'حساب 1111111', accessType:'statement', accessLevel:'account', bankName:'ملت', accountNumber:'1111111', minTransferAmount:null, maxTransferAmount:null, description:'مشاهده صورت حساب و دریافت گزارشات مربوطه این حساب', createdAt:'1403/03/01', createdBy:'مدیر سیستم', updatedAt:null, updatedBy:null, deletedAt:null, deletedBy:null, isDeleted:false },
+    { id:'a20', userId:'u10', userMobile:'09351234566', accessTitle:'حساب 1111111', accessType:'transfer', accessLevel:'account', bankName:'ملت', accountNumber:'1111111', minTransferAmount:3000000, maxTransferAmount:300000000, description:'انتقال وجه داخلی از مبدا این حساب', createdAt:'1403/03/02', createdBy:'مدیر سیستم', updatedAt:null, updatedBy:null, deletedAt:null, deletedBy:null, isDeleted:false }
+  ]
+};
+
+const Utils = {
+  idCounter: 100,
+  generateId(prefix) { return prefix + (++this.idCounter); },
+  toJalali(date) {
+    if (!date) date = new Date();
+    let gy = date.getFullYear(), gm = date.getMonth() + 1, gd = date.getDate();
+    const gdm = [0,31,59,90,120,151,181,212,243,273,304,334];
+    let jy = (gy <= 1600) ? 0 : 979;
+    gy -= (gy <= 1600) ? 621 : 1600;
+    const gy2 = (gm > 2) ? (gy + 1) : gy;
+    let days = (365 * gy) + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100) + Math.floor((gy2 + 399) / 400) - 80 + gd + gdm[gm - 1];
+    jy += 33 * Math.floor(days / 12053); days %= 12053;
+    jy += 4 * Math.floor(days / 1461); days %= 1461;
+    if (days > 365) { jy += Math.floor((days - 1) / 365); days = (days - 1) % 365; }
+    const jm = (days < 186) ? 1 + Math.floor(days / 31) : 7 + Math.floor((days - 186) / 30);
+    const jd = 1 + ((days < 186) ? (days % 31) : ((days - 186) % 30));
+    return `${jy}/${String(jm).padStart(2,'0')}/${String(jd).padStart(2,'0')}`;
+  },
+  getCurrentJalaliDate() { return this.toJalali(new Date()); },
+  formatNumber(n) {
+    if (n === null || n === undefined || n === '') return '';
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  },
+  parseFormattedNumber(s) {
+    if (!s) return null;
+    const n = parseInt(String(s).replace(/,/g,''), 10);
+    return isNaN(n) ? null : n;
+  },
+  escapeHtml(str) {
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+};
+
+const Toast = {
+  show(message, type = 'info') {
+    const c = document.getElementById('toast-container');
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+    t.textContent = message;
+    c.appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(() => t.remove(), 300); }, 4000);
+  }
+};
+
+function formatNumberInput(inputEl) {
+  const raw = inputEl.value.replace(/[^\d]/g, '');
+  inputEl.dataset.rawValue = raw;
+  inputEl.value = raw ? Utils.formatNumber(raw) : '';
+}
+
+class CustomSelect {
+  static instances = [];
+  static _bound = false;
+  constructor(config) {
+    this.config = config;
+    this.selected = [...(config.selected || [])];
+    this.isOpen = false;
+    this.container = document.createElement('div');
+    this.container.className = 'cs-wrapper';
+    this.render();
+    if (config.mountEl) config.mountEl.appendChild(this.container);
+    CustomSelect.instances.push(this);
+    if (!CustomSelect._bound) {
+      document.addEventListener('click', (e) => CustomSelect.instances.forEach(i => { if (!i.container.contains(e.target)) i.close(); }));
+      CustomSelect._bound = true;
+    }
+  }
+  render() {
+    const { options, searchable, hasSelectAll, placeholder, disabled } = this.config;
+    const selLabels = this.selected.map(v => options.find(o => o.value === v)?.label || v);
+    this.container.innerHTML = `
+      <button type="button" class="cs-trigger${disabled ? ' disabled' : ''}" ${disabled ? 'disabled' : ''}>
+        <span class="cs-trigger-text">${placeholder || 'انتخاب کنید'}</span>
+        <span class="cs-trigger-end">${this.selected.length ? `<span class="cs-badge">${this.selected.length}</span>` : ''}<i data-lucide="chevron-down" style="width:16px;height:16px"></i></span>
+      </button>
+      <div class="cs-panel">
+        ${searchable ? '<div class="cs-search-wrap"><input type="text" placeholder="جستجو..." class="cs-search-input"></div>' : ''}
+        ${hasSelectAll ? '<label class="cs-select-all-row"><input type="checkbox" class="cs-select-all"> انتخاب همه</label>' : ''}
+        <div class="cs-options-list"></div>
+      </div>
+      <div class="cs-chips"></div>`;
+    this.trigger = this.container.querySelector('.cs-trigger');
+    this.panel = this.container.querySelector('.cs-panel');
+    this.optionsEl = this.container.querySelector('.cs-options-list');
+    this.chipsEl = this.container.querySelector('.cs-chips');
+    if (!disabled) this.trigger.addEventListener('click', (e) => { e.stopPropagation(); this.isOpen ? this.close() : this.open(); });
+    if (searchable) this.container.querySelector('.cs-search-input').addEventListener('input', (e) => this.filterOptions(e.target.value));
+    if (hasSelectAll) this.container.querySelector('.cs-select-all').addEventListener('change', (e) => this.toggleSelectAll(e.target.checked));
+    this.renderOptions(options);
+    this.renderChips(selLabels);
+    lucide.createIcons({ nodes: [this.container] });
+  }
+  renderOptions(options, filter = '') {
+    const f = filter.trim().toLowerCase();
+    const filtered = f ? options.filter(o => o.label.toLowerCase().includes(f)) : options;
+    if (!filtered.length) {
+      this.optionsEl.innerHTML = '<div class="cs-empty">موردی یافت نشد</div>';
+      return;
+    }
+    this.optionsEl.innerHTML = filtered.map(o => `
+      <label class="cs-option">
+        <input type="checkbox" value="${Utils.escapeHtml(o.value)}" ${this.selected.includes(o.value) ? 'checked' : ''}>
+        ${Utils.escapeHtml(o.label)}
+      </label>`).join('');
+    this.optionsEl.querySelectorAll('input[type=checkbox]').forEach(cb => {
+      cb.addEventListener('change', () => {
+        if (cb.checked) { if (!this.selected.includes(cb.value)) this.selected.push(cb.value); }
+        else { this.selected = this.selected.filter(v => v !== cb.value); }
+        this.updateUI();
+        if (this.config.onChange) this.config.onChange(this.selected);
+      });
+    });
+    if (this.config.hasSelectAll) {
+      const allCb = this.container.querySelector('.cs-select-all');
+      if (allCb) allCb.checked = filtered.length > 0 && filtered.every(o => this.selected.includes(o.value));
+    }
+  }
+  filterOptions(q) { this.renderOptions(this.config.options, q); }
+  toggleSelectAll(checked) {
+    const searchVal = this.container.querySelector('.cs-search-input')?.value || '';
+    const f = searchVal.trim().toLowerCase();
+    const filtered = f ? this.config.options.filter(o => o.label.toLowerCase().includes(f)) : this.config.options;
+    if (checked) filtered.forEach(o => { if (!this.selected.includes(o.value)) this.selected.push(o.value); });
+    else this.selected = this.selected.filter(v => !filtered.some(o => o.value === v));
+    this.updateUI();
+    if (this.config.onChange) this.config.onChange(this.selected);
+  }
+  renderChips(labels) {
+    this.chipsEl.innerHTML = labels.map((l, i) => `
+      <span class="cs-chip">${Utils.escapeHtml(l)}<button type="button" class="cs-chip-x" data-val="${Utils.escapeHtml(this.selected[i])}">&times;</button></span>`).join('');
+    this.chipsEl.querySelectorAll('.cs-chip-x').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.selected = this.selected.filter(v => v !== btn.dataset.val);
+        this.updateUI();
+        if (this.config.onChange) this.config.onChange(this.selected);
+      });
+    });
+  }
+  updateUI() {
+    const opts = this.config.options;
+    const labels = this.selected.map(v => opts.find(o => o.value === v)?.label || v);
+    this.container.querySelector('.cs-trigger-text').textContent = this.config.placeholder || 'انتخاب کنید';
+    const endEl = this.container.querySelector('.cs-trigger-end');
+    endEl.innerHTML = `${this.selected.length ? `<span class="cs-badge">${this.selected.length}</span>` : ''}<i data-lucide="chevron-down" style="width:16px;height:16px"></i>`;
+    this.renderOptions(opts, this.container.querySelector('.cs-search-input')?.value || '');
+    this.renderChips(labels);
+    lucide.createIcons({ nodes: [this.container] });
+  }
+  open() {
+    if (!this.config.disabled) {
+      CustomSelect.instances.forEach(i => { if (i !== this) i.close(); });
+      this.isOpen = true;
+      this.panel.classList.add('open');
+    }
+  }
+  close() { this.isOpen = false; this.panel.classList.remove('open'); }
+  getSelected() { return [...this.selected]; }
+  reset() { this.selected = []; this.updateUI(); }
+  setDisabled(d) {
+    this.config.disabled = d;
+    this.trigger.classList.toggle('disabled', d);
+    this.trigger.disabled = d;
+    if (d) this.close();
+  }
+  setOptions(opts) { this.config.options = opts; this.renderOptions(opts); }
+  destroy() {
+    CustomSelect.instances = CustomSelect.instances.filter(i => i !== this);
+    this.container.remove();
+  }
+}
+
+const State = { currentView: 'users', selectedUser: null, selectedAccessIds: new Set(), usersFilters: { name:'', mobile:'' }, accessFilters: { mobileChip:null, title:'', type:'' } };
+
+const Router = {
+  goToUsers() {
+    State.currentView = 'users';
+    State.selectedUser = null;
+    document.getElementById('view-users').classList.add('active');
+    document.getElementById('view-accesses').classList.remove('active');
+    UsersPage.render();
+  },
+  goToAccesses(userId) {
+    const user = MockDB.users.find(u => u.id === userId);
+    if (!user) return;
+    State.currentView = 'accesses';
+    State.selectedUser = user;
+    State.selectedAccessIds.clear();
+    State.accessFilters.mobileChip = user.mobile;
+    document.getElementById('view-users').classList.remove('active');
+    document.getElementById('view-accesses').classList.add('active');
+    AccessPage.render();
+  }
+};
+
+const UsersPage = {
+  filteredUsers: [],
+  applyFilters() {
+    const { name, mobile } = State.usersFilters;
+    this.filteredUsers = MockDB.users.filter(u => {
+      const m1 = !name || u.name.includes(name);
+      const m2 = !mobile || u.mobile.includes(mobile);
+      return m1 && m2;
+    });
+  },
+  render() {
+    document.getElementById('filter-user-name').value = State.usersFilters.name;
+    document.getElementById('filter-user-mobile').value = State.usersFilters.mobile;
+    this.applyFilters();
+    const grid = document.getElementById('users-grid');
+    if (!this.filteredUsers.length) {
+      grid.innerHTML = '<div class="empty-state"><i data-lucide="users" style="width:48px;height:48px"></i><p>داده‌ای یافت نشد</p></div>';
+      lucide.createIcons({ nodes: [grid] });
+      return;
+    }
+    let html = `<table class="data-grid"><thead><tr>
+      <th>ردیف</th><th>نام کاربر</th><th>شماره موبایل</th><th>ایمیل</th><th>تیم</th><th>عملیات</th>
+    </tr></thead><tbody>`;
+    this.filteredUsers.forEach((u, i) => {
+      html += `<tr class="clickable" data-user-id="${u.id}">
+        <td>${i + 1}</td><td>${Utils.escapeHtml(u.name)}</td><td>${Utils.escapeHtml(u.mobile)}</td>
+        <td>${Utils.escapeHtml(u.email)}</td><td>${Utils.escapeHtml(u.team)}</td>
+        <td><button class="btn btn-primary btn-sm grant-btn" data-user-id="${u.id}">اعطای دسترسی جدید</button></td>
+      </tr>`;
+    });
+    html += '</tbody></table>';
+    grid.innerHTML = html;
+    grid.querySelectorAll('tr.clickable').forEach(row => {
+      row.addEventListener('click', (e) => {
+        if (e.target.closest('.grant-btn')) return;
+        Router.goToAccesses(row.dataset.userId);
+      });
+    });
+    grid.querySelectorAll('.grant-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => { e.stopPropagation(); GrantAccessModal.open(MockDB.users.find(u => u.id === btn.dataset.userId)); });
+    });
+    lucide.createIcons({ nodes: [grid] });
+  },
+  exportExcel() {
+    this.applyFilters();
+    const headers = ['ردیف','نام کاربر','شماره موبایل','ایمیل','تیم'];
+    const rows = this.filteredUsers.map((u, i) => [i+1, u.name, u.mobile, u.email, u.team]);
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'کاربران');
+    XLSX.writeFile(wb, 'کاربران-TMS.xlsx');
+  }
+};
+
+const AccessPage = {
+  filteredAccesses: [],
+  applyFilters() {
+    const { mobileChip, title, type } = State.accessFilters;
+    this.filteredAccesses = MockDB.accesses.filter(a => {
+      if (a.isDeleted) return false;
+      if (mobileChip && a.userMobile !== mobileChip) return false;
+      if (title && !a.accessTitle.includes(title)) return false;
+      if (type && a.accessType !== type) return false;
+      return true;
+    });
+  },
+  renderMobileChip() {
+    const group = document.getElementById('mobile-chip-group');
+    const container = document.getElementById('mobile-chip-container');
+    const chip = State.accessFilters.mobileChip;
+    if (chip) {
+      group.style.display = '';
+      container.innerHTML = `<span class="chip-tag">${Utils.escapeHtml(chip)}<button class="chip-remove" id="clear-mobile-chip"><i data-lucide="x" style="width:14px;height:14px"></i></button></span>`;
+      document.getElementById('clear-mobile-chip').addEventListener('click', () => {
+        State.accessFilters.mobileChip = null;
+        this.render();
+      });
+      lucide.createIcons({ nodes: [container] });
+    } else { group.style.display = 'none'; container.innerHTML = ''; }
+  },
+  updateBulkDeleteButton() {
+    const n = State.selectedAccessIds.size;
+    const c = document.getElementById('bulk-delete-container');
+    const btn = document.getElementById('bulk-delete-btn');
+    if (n > 0) { c.style.display = ''; btn.textContent = `حذف دسترسی‌های انتخابی (${n})`; }
+    else c.style.display = 'none';
+  },
+  render() {
+    if (State.selectedUser) {
+      document.getElementById('access-breadcrumb').textContent = `کاربران > دسترسی‌های ${State.selectedUser.name}`;
+    }
+    document.getElementById('filter-access-title').value = State.accessFilters.title;
+    document.getElementById('filter-access-type').value = State.accessFilters.type;
+    this.renderMobileChip();
+    this.applyFilters();
+    this.updateBulkDeleteButton();
+    const grid = document.getElementById('access-grid');
+    if (!this.filteredAccesses.length) {
+      grid.innerHTML = '<div class="empty-state"><i data-lucide="shield-off" style="width:48px;height:48px"></i><p>داده‌ای یافت نشد</p></div>';
+      lucide.createIcons({ nodes: [grid] });
+      return;
+    }
+    const allSelected = this.filteredAccesses.every(a => State.selectedAccessIds.has(a.id));
+    let html = `<table class="data-grid"><thead><tr>
+      <th><input type="checkbox" id="select-all-access" ${allSelected ? 'checked' : ''}></th>
+      <th>ردیف</th><th>شماره موبایل</th><th>عنوان دسترسی</th><th>نوع دسترسی</th>
+      <th>حداقل مبلغ انتقال وجه</th><th>حداکثر مبلغ انتقال وجه</th><th>توضیحات</th>
+      <th>تاریخ ایجاد</th><th>ایجاد کننده</th><th>عملیات</th>
+    </tr></thead><tbody>`;
+    this.filteredAccesses.forEach((a, i) => {
+      const minAmt = a.accessType === 'transfer' ? (a.minTransferAmount != null ? Utils.formatNumber(a.minTransferAmount) : '—') : '—';
+      const maxAmt = a.accessType === 'transfer' ? (a.maxTransferAmount != null ? Utils.formatNumber(a.maxTransferAmount) : '—') : '—';
+      const minCls = a.accessType !== 'transfer' ? 'amount-dash' : '';
+      const editDisabled = a.accessType !== 'transfer';
+      html += `<tr data-access-id="${a.id}">
+        <td><input type="checkbox" class="access-checkbox" data-id="${a.id}" ${State.selectedAccessIds.has(a.id) ? 'checked' : ''}></td>
+        <td>${i + 1}</td><td>${Utils.escapeHtml(a.userMobile)}</td><td>${Utils.escapeHtml(a.accessTitle)}</td>
+        <td>${ACCESS_TYPE_LABELS[a.accessType]}</td>
+        <td class="${minCls}">${minAmt}</td><td class="${minCls}">${maxAmt}</td>
+        <td>${Utils.escapeHtml(a.description)}</td><td>${a.createdAt}</td><td>${Utils.escapeHtml(a.createdBy)}</td>
+        <td class="ops-cell">
+          <button class="btn-icon edit" data-edit="${a.id}" ${editDisabled ? 'disabled' : ''}><i data-lucide="pencil" style="width:16px;height:16px"></i></button>
+          <button class="btn-icon delete" data-delete="${a.id}"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button>
+        </td></tr>`;
+    });
+    html += '</tbody></table>';
+    grid.innerHTML = html;
+    document.getElementById('select-all-access').addEventListener('change', (e) => {
+      if (e.target.checked) this.filteredAccesses.forEach(a => State.selectedAccessIds.add(a.id));
+      else this.filteredAccesses.forEach(a => State.selectedAccessIds.delete(a.id));
+      this.render();
+    });
+    grid.querySelectorAll('.access-checkbox').forEach(cb => {
+      cb.addEventListener('change', () => {
+        if (cb.checked) State.selectedAccessIds.add(cb.dataset.id);
+        else State.selectedAccessIds.delete(cb.dataset.id);
+        this.updateBulkDeleteButton();
+      });
+    });
+    grid.querySelectorAll('[data-edit]').forEach(btn => {
+      if (!btn.disabled) btn.addEventListener('click', () => EditAccessModal.open(MockDB.accesses.find(a => a.id === btn.dataset.edit)));
+    });
+    grid.querySelectorAll('[data-delete]').forEach(btn => {
+      btn.addEventListener('click', () => DeleteAccessModal.open([btn.dataset.delete]));
+    });
+    lucide.createIcons({ nodes: [grid] });
+  },
+  exportExcel() {
+    this.applyFilters();
+    const mobile = State.selectedUser?.mobile || 'all';
+    const headers = ['ردیف','شماره موبایل','عنوان دسترسی','نوع دسترسی','حداقل مبلغ انتقال وجه','حداکثر مبلغ انتقال وجه','توضیحات','تاریخ ایجاد','ایجاد کننده'];
+    const rows = this.filteredAccesses.map((a, i) => [
+      i+1, a.userMobile, a.accessTitle, ACCESS_TYPE_LABELS[a.accessType],
+      a.accessType === 'transfer' && a.minTransferAmount != null ? Utils.formatNumber(a.minTransferAmount) : '—',
+      a.accessType === 'transfer' && a.maxTransferAmount != null ? Utils.formatNumber(a.maxTransferAmount) : '—',
+      a.description, a.createdAt, a.createdBy
+    ]);
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'دسترسی‌ها');
+    XLSX.writeFile(wb, `دسترسی‌ها-${mobile}-TMS.xlsx`);
+  }
+};
+
+const GrantAccessModal = {
+  user: null, accessType: null, accessLevel: null,
+  bankDropdown: null, accountDropdown: null,
+  pendingDuplicates: [],
+  open(user) {
+    this.user = user;
+    this.accessType = null; this.accessLevel = null;
+    this.pendingDuplicates = [];
+    if (this.bankDropdown) { this.bankDropdown.destroy(); this.bankDropdown = null; }
+    if (this.accountDropdown) { this.accountDropdown.destroy(); this.accountDropdown = null; }
+    document.getElementById('grant-modal-title').textContent = `اعطای دسترسی جدید — ${user.name}`;
+    this.renderForm();
+    document.getElementById('grant-modal-overlay').classList.add('open');
+    lucide.createIcons();
+  },
+  close() { document.getElementById('grant-modal-overlay').classList.remove('open'); },
+  renderForm() {
+    const body = document.getElementById('grant-modal-body');
+    body.innerHTML = `
+      <div class="form-field" id="field-type"><label>نوع دسترسی <span style="color:#ff4d4f">*</span></label>
+        <div class="radio-group">
+          <label><input type="radio" name="accessType" value="statement"> صورت‌حساب</label>
+          <label><input type="radio" name="accessType" value="transfer"> انتقال وجه داخلی</label>
+          <label><input type="radio" name="accessType" value="balance_alert"> هشدار مانده حساب</label>
+        </div></div>
+      <div class="form-field step-hidden" id="field-level"><label>سطح دسترسی <span style="color:#ff4d4f">*</span></label>
+        <div class="radio-group">
+          <label><input type="radio" name="accessLevel" value="bank"> بانک</label>
+          <label><input type="radio" name="accessLevel" value="account"> حساب</label>
+        </div></div>
+      <div class="form-field step-hidden" id="field-bank"><label>نام بانک <span style="color:#ff4d4f">*</span></label><div id="bank-select-mount"></div></div>
+      <div class="form-field step-hidden" id="field-account"><label>شماره حساب <span style="color:#ff4d4f">*</span></label><div id="account-select-mount"></div></div>
+      <div class="form-field step-hidden" id="field-amounts">
+        <label>حداقل مبلغ انتقال وجه</label><input type="text" id="grant-min-amount" placeholder="اختیاری">
+        <label style="margin-top:12px">حداکثر مبلغ انتقال وجه</label><input type="text" id="grant-max-amount" placeholder="اختیاری">
+        <div class="error-msg" id="grant-amount-error" style="display:none">حداکثر مبلغ باید بزرگتر یا مساوی حداقل مبلغ باشد</div>
+      </div>`;
+    body.querySelectorAll('input[name=accessType]').forEach(r => r.addEventListener('change', () => this.handleTypeChange(r.value)));
+    body.querySelectorAll('input[name=accessLevel]').forEach(r => r.addEventListener('change', () => this.handleLevelChange(r.value)));
+    const minIn = document.getElementById('grant-min-amount');
+    const maxIn = document.getElementById('grant-max-amount');
+    minIn.addEventListener('input', () => formatNumberInput(minIn));
+    maxIn.addEventListener('input', () => formatNumberInput(maxIn));
+  },
+  handleTypeChange(type) {
+    this.accessType = type;
+    document.getElementById('field-level').classList.remove('step-hidden');
+    document.getElementById('field-amounts').classList.toggle('step-hidden', type !== 'transfer');
+    if (this.accessLevel) this.handleLevelChange(this.accessLevel);
+  },
+  handleLevelChange(level) {
+    this.accessLevel = level;
+    document.getElementById('field-bank').classList.remove('step-hidden');
+    const bankOpts = Object.keys(BANKS).map(b => ({ value: b, label: b }));
+    const mount = document.getElementById('bank-select-mount');
+    mount.innerHTML = '';
+    if (this.bankDropdown) this.bankDropdown.destroy();
+    this.bankDropdown = new CustomSelect({
+      mountEl: mount, options: bankOpts, selected: [], searchable: true, hasSelectAll: true,
+      placeholder: 'انتخاب بانک', onChange: (sel) => this.handleBankChange(sel)
+    });
+    if (level === 'account') {
+      document.getElementById('field-account').classList.remove('step-hidden');
+      this.initAccountDropdown([]);
+    } else {
+      document.getElementById('field-account').classList.add('step-hidden');
+      if (this.accountDropdown) { this.accountDropdown.destroy(); this.accountDropdown = null; }
+    }
+  },
+  initAccountDropdown(selectedBanks) {
+    const mount = document.getElementById('account-select-mount');
+    mount.innerHTML = '';
+    if (this.accountDropdown) this.accountDropdown.destroy();
+    if (!selectedBanks.length) {
+      this.accountDropdown = new CustomSelect({
+        mountEl: mount, options: [], selected: [], searchable: true, hasSelectAll: false,
+        placeholder: 'ابتدا بانک را انتخاب کنید', disabled: true
+      });
+      return;
+    }
+    const accOpts = [];
+    selectedBanks.forEach(b => (BANKS[b]?.accounts || []).forEach(acc => accOpts.push({ value: `${b}::${acc}`, label: `${acc} (${b})` })));
+    this.accountDropdown = new CustomSelect({
+      mountEl: mount, options: accOpts, selected: [], searchable: true, hasSelectAll: false, placeholder: 'انتخاب حساب'
+    });
+  },
+  handleBankChange(banks) {
+    if (this.accessLevel === 'account') this.initAccountDropdown(banks);
+  },
+  getDescription(type, level) {
+    const map = {
+      'statement_account': 'مشاهده صورت حساب و دریافت گزارشات مربوطه این حساب',
+      'statement_bank': 'مشاهده صورت حساب و دریافت گزارشات مربوطه همه حساب‌های بانک',
+      'balance_alert_account': 'دریافت هشدار های مربوط به مانده این حساب',
+      'balance_alert_bank': 'دریافت هشدار های مربوط به مانده کل حساب‌های بانک',
+      'transfer_account': 'انتقال وجه داخلی از مبدا این حساب',
+      'transfer_bank': 'انتقال وجه داخلی از مبدا همه حساب‌های این بانک'
+    };
+    return map[`${type}_${level}`] || '';
+  },
+  validate() {
+    if (!this.accessType) { Toast.show('لطفاً نوع دسترسی را انتخاب کنید', 'error'); return false; }
+    if (!this.accessLevel) { Toast.show('لطفاً سطح دسترسی را انتخاب کنید', 'error'); return false; }
+    const banks = this.bankDropdown?.getSelected() || [];
+    if (!banks.length) { Toast.show('لطفاً حداقل یک بانک انتخاب کنید', 'error'); return false; }
+    if (this.accessLevel === 'account') {
+      const accs = this.accountDropdown?.getSelected() || [];
+      if (!accs.length) { Toast.show('لطفاً حداقل یک حساب انتخاب کنید', 'error'); return false; }
+    }
+    if (this.accessType === 'transfer') {
+      const minEl = document.getElementById('grant-min-amount');
+      const maxEl = document.getElementById('grant-max-amount');
+      const min = Utils.parseFormattedNumber(minEl?.dataset.rawValue || minEl?.value);
+      const max = Utils.parseFormattedNumber(maxEl?.dataset.rawValue || maxEl?.value);
+      const errEl = document.getElementById('grant-amount-error');
+      if (min != null && max != null && max < min) { errEl.style.display = ''; return false; }
+      errEl.style.display = 'none';
+    }
+    return true;
+  },
+  checkDuplicate(accessTitle, accessType) {
+    return MockDB.accesses.find(a => a.userId === this.user.id && a.accessTitle === accessTitle && a.accessType === accessType && !a.isDeleted);
+  },
+  hasStatementAccess(bankName, accountNumber, level) {
+    const uid = this.user.id;
+    const stmts = MockDB.accesses.filter(a => a.userId === uid && a.accessType === 'statement' && !a.isDeleted);
+    if (level === 'bank') return stmts.some(a => a.accessLevel === 'bank' && a.bankName === bankName);
+    return stmts.some(a =>
+      (a.accessLevel === 'account' && a.accountNumber === accountNumber) ||
+      (a.accessLevel === 'bank' && a.bankName === bankName)
+    );
+  },
+  checkConflict(items) {
+    if (this.accessType !== 'transfer') return true;
+    for (const item of items) {
+      if (!this.hasStatementAccess(item.bankName, item.accountNumber, item.accessLevel)) return false;
+    }
+    return true;
+  },
+  buildItems() {
+    const items = [];
+    if (this.accessLevel === 'bank') {
+      this.bankDropdown.getSelected().forEach(b => items.push({ bankName: b, accountNumber: null, accessLevel: 'bank', accessTitle: `بانک ${b}` }));
+    } else {
+      this.accountDropdown.getSelected().forEach(v => {
+        const [bankName, accountNumber] = v.split('::');
+        items.push({ bankName, accountNumber, accessLevel: 'account', accessTitle: `حساب ${accountNumber}` });
+      });
+    }
+    return items;
+  },
+  saveRecords(items, minAmt, maxAmt, updateOnly) {
+    const now = Utils.getCurrentJalaliDate();
+    items.forEach(item => {
+      const dup = this.checkDuplicate(item.accessTitle, this.accessType);
+      if (dup && updateOnly) {
+        dup.minTransferAmount = minAmt; dup.maxTransferAmount = maxAmt;
+        dup.updatedAt = now; dup.updatedBy = 'مدیر سیستم';
+      } else if (!dup) {
+        MockDB.accesses.push({
+          id: Utils.generateId('a'), userId: this.user.id, userMobile: this.user.mobile,
+          accessTitle: item.accessTitle, accessType: this.accessType, accessLevel: item.accessLevel,
+          bankName: item.bankName, accountNumber: item.accountNumber,
+          minTransferAmount: this.accessType === 'transfer' ? minAmt : null,
+          maxTransferAmount: this.accessType === 'transfer' ? maxAmt : null,
+          description: this.getDescription(this.accessType, item.accessLevel),
+          createdAt: now, createdBy: 'مدیر سیستم', updatedAt: null, updatedBy: null,
+          deletedAt: null, deletedBy: null, isDeleted: false
+        });
+      }
+    });
+  },
+  async save() {
+    if (!this.validate()) return;
+    const items = this.buildItems();
+    if (!this.checkConflict(items)) {
+      Toast.show('کاربر مورد نظر باید به حساب‌های انتخابی دسترسی از نوع صورت حساب داشته باشد.', 'error');
+      return;
+    }
+    const minEl = document.getElementById('grant-min-amount');
+    const maxEl = document.getElementById('grant-max-amount');
+    const minAmt = this.accessType === 'transfer' ? Utils.parseFormattedNumber(minEl?.dataset.rawValue || minEl?.value) : null;
+    const maxAmt = this.accessType === 'transfer' ? Utils.parseFormattedNumber(maxEl?.dataset.rawValue || maxEl?.value) : null;
+    const transferDups = [];
+    const blockedDups = [];
+    for (const item of items) {
+      const dup = this.checkDuplicate(item.accessTitle, this.accessType);
+      if (!dup) continue;
+      if (this.accessType === 'transfer') transferDups.push({ item, dup });
+      else blockedDups.push(item);
+    }
+    if (blockedDups.length) { Toast.show('این دسترسی قبلاً برای کاربر تعریف شده است.', 'error'); return; }
+    if (transferDups.length) {
+      const yes = await ConfirmDialog.show('این دسترسی قبلاً تعریف شده است. آیا می‌خواهید مبالغ حداقل و حداکثر را ویرایش کنید؟');
+      if (!yes) return;
+      transferDups.forEach(({ dup }) => {
+        dup.minTransferAmount = minAmt; dup.maxTransferAmount = maxAmt;
+        dup.updatedAt = Utils.getCurrentJalaliDate(); dup.updatedBy = 'مدیر سیستم';
+      });
+      const newItems = items.filter(item => !this.checkDuplicate(item.accessTitle, this.accessType));
+      if (newItems.length) this.saveRecords(newItems, minAmt, maxAmt, false);
+    } else {
+      this.saveRecords(items, minAmt, maxAmt, false);
+    }
+    this.close();
+    Toast.show('دسترسی جدید با موفقیت به کاربر داده شد.', 'success');
+    if (State.currentView === 'accesses') AccessPage.render();
+  }
+};
+
+const EditAccessModal = {
+  access: null,
+  open(access) {
+    this.access = access;
+    const body = document.getElementById('edit-modal-body');
+    body.innerHTML = `
+      <div class="form-field"><label>عنوان دسترسی</label><input type="text" readonly value="${Utils.escapeHtml(access.accessTitle)}"></div>
+      <div class="form-field"><label>نوع دسترسی</label><input type="text" readonly value="انتقال وجه داخلی"></div>
+      <div class="form-field"><label>حداقل مبلغ انتقال وجه</label><input type="text" id="edit-min-amount" value="${access.minTransferAmount != null ? Utils.formatNumber(access.minTransferAmount) : ''}"></div>
+      <div class="form-field"><label>حداکثر مبلغ انتقال وجه</label><input type="text" id="edit-max-amount" value="${access.maxTransferAmount != null ? Utils.formatNumber(access.maxTransferAmount) : ''}"></div>
+      <div class="error-msg" id="edit-amount-error" style="display:none">حداکثر مبلغ باید بزرگتر یا مساوی حداقل مبلغ باشد</div>`;
+    const minIn = document.getElementById('edit-min-amount');
+    const maxIn = document.getElementById('edit-max-amount');
+    if (access.minTransferAmount != null) minIn.dataset.rawValue = String(access.minTransferAmount);
+    if (access.maxTransferAmount != null) maxIn.dataset.rawValue = String(access.maxTransferAmount);
+    minIn.addEventListener('input', () => formatNumberInput(minIn));
+    maxIn.addEventListener('input', () => formatNumberInput(maxIn));
+    document.getElementById('edit-modal-overlay').classList.add('open');
+  },
+  close() { document.getElementById('edit-modal-overlay').classList.remove('open'); },
+  save() {
+    const minEl = document.getElementById('edit-min-amount');
+    const maxEl = document.getElementById('edit-max-amount');
+    const min = Utils.parseFormattedNumber(minEl.dataset.rawValue || minEl.value);
+    const max = Utils.parseFormattedNumber(maxEl.dataset.rawValue || maxEl.value);
+    const errEl = document.getElementById('edit-amount-error');
+    if (min != null && max != null && max < min) { errEl.style.display = ''; return; }
+    errEl.style.display = 'none';
+    this.access.minTransferAmount = min;
+    this.access.maxTransferAmount = max;
+    this.access.updatedAt = Utils.getCurrentJalaliDate();
+    this.access.updatedBy = 'مدیر سیستم';
+    this.close();
+    Toast.show('تغییرات با موفقیت ثبت شد.', 'success');
+    AccessPage.render();
+  }
+};
+
+const DeleteAccessModal = {
+  targetIds: [], cascadeIds: [],
+  findCascade(accessIds) {
+    const cascade = new Set();
+    const targets = accessIds.map(id => MockDB.accesses.find(a => a.id === id)).filter(Boolean);
+    targets.forEach(stmt => {
+      if (stmt.accessType !== 'statement' || stmt.isDeleted) return;
+      MockDB.accesses.forEach(a => {
+        if (a.isDeleted || a.accessType !== 'transfer' || a.userId !== stmt.userId) return;
+        if (stmt.accessLevel === 'bank') {
+          if (a.accessLevel === 'bank' && a.bankName === stmt.bankName) cascade.add(a.id);
+          else if (a.accessLevel === 'account' && BANKS[stmt.bankName]?.accounts?.includes(a.accountNumber)) cascade.add(a.id);
+        } else if (stmt.accessLevel === 'account') {
+          if (a.accessLevel === 'account' && a.accountNumber === stmt.accountNumber && a.bankName === stmt.bankName) cascade.add(a.id);
+        }
+      });
+    });
+    return [...cascade];
+  },
+  open(accessIds) {
+    this.targetIds = [...accessIds];
+    this.cascadeIds = this.findCascade(accessIds);
+    const cascadeRecords = this.cascadeIds.map(id => MockDB.accesses.find(a => a.id === id)).filter(Boolean);
+    const body = document.getElementById('delete-modal-body');
+    if (cascadeRecords.length) {
+      body.innerHTML = `<p class="cascade-warning">با حذف این دسترسی، دسترسی انتقال وجه داخلی مرتبط نیز حذف خواهد شد. آیا از حذف اطمینان دارید؟</p>
+        <ul class="confirm-list">${cascadeRecords.map(r => `<li>${Utils.escapeHtml(r.accessTitle)} — ${ACCESS_TYPE_LABELS[r.accessType]}</li>`).join('')}</ul>`;
+    } else {
+      body.innerHTML = '<p>آیا از حذف دسترسی برای این کاربر اطمینان دارید؟</p>';
+    }
+    document.getElementById('delete-modal-overlay').classList.add('open');
+  },
+  close() { document.getElementById('delete-modal-overlay').classList.remove('open'); },
+  confirm() {
+    const allIds = new Set([...this.targetIds, ...this.cascadeIds]);
+    const now = Utils.getCurrentJalaliDate();
+    allIds.forEach(id => {
+      const a = MockDB.accesses.find(x => x.id === id);
+      if (a) { a.isDeleted = true; a.deletedAt = now; a.deletedBy = 'مدیر سیستم'; }
+    });
+    State.selectedAccessIds.clear();
+    this.close();
+    Toast.show('دسترسی با موفقیت حذف شد.', 'success');
+    AccessPage.render();
+  }
+};
+
+const ConfirmDialog = {
+  resolve: null,
+  show(message) {
+    return new Promise(resolve => {
+      this.resolve = resolve;
+      document.getElementById('confirm-modal-body').innerHTML = `<p>${Utils.escapeHtml(message)}</p>`;
+      document.getElementById('confirm-modal-overlay').classList.add('open');
+    });
+  },
+  yes() { document.getElementById('confirm-modal-overlay').classList.remove('open'); if (this.resolve) this.resolve(true); },
+  no() { document.getElementById('confirm-modal-overlay').classList.remove('open'); if (this.resolve) this.resolve(false); }
+};
+
+function setupModalClose() {
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const m = btn.dataset.close;
+      if (m === 'grant') GrantAccessModal.close();
+      else if (m === 'edit') EditAccessModal.close();
+      else if (m === 'delete') DeleteAccessModal.close();
+      else if (m === 'confirm') ConfirmDialog.no();
+    });
+  });
+  ['grant-modal-overlay','edit-modal-overlay','delete-modal-overlay','confirm-modal-overlay'].forEach(id => {
+    document.getElementById(id).addEventListener('click', (e) => {
+      if (e.target.id === id) {
+        if (id === 'grant-modal-overlay') GrantAccessModal.close();
+        else if (id === 'edit-modal-overlay') EditAccessModal.close();
+        else if (id === 'delete-modal-overlay') DeleteAccessModal.close();
+        else ConfirmDialog.no();
+      }
+    });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (document.getElementById('grant-modal-overlay').classList.contains('open')) GrantAccessModal.close();
+      else if (document.getElementById('edit-modal-overlay').classList.contains('open')) EditAccessModal.close();
+      else if (document.getElementById('delete-modal-overlay').classList.contains('open')) DeleteAccessModal.close();
+      else if (document.getElementById('confirm-modal-overlay').classList.contains('open')) ConfirmDialog.no();
+    }
+  });
+}
+
+function init() {
+  setupModalClose();
+  document.getElementById('users-search-btn').addEventListener('click', () => {
+    State.usersFilters.name = document.getElementById('filter-user-name').value.trim();
+    State.usersFilters.mobile = document.getElementById('filter-user-mobile').value.trim();
+    UsersPage.render();
+  });
+  document.getElementById('users-clear-btn').addEventListener('click', () => {
+    State.usersFilters = { name:'', mobile:'' };
+    document.getElementById('filter-user-name').value = '';
+    document.getElementById('filter-user-mobile').value = '';
+    UsersPage.render();
+  });
+  document.getElementById('users-export-btn').addEventListener('click', () => UsersPage.exportExcel());
+  document.getElementById('access-back-btn').addEventListener('click', () => Router.goToUsers());
+  document.getElementById('access-search-btn').addEventListener('click', () => {
+    State.accessFilters.title = document.getElementById('filter-access-title').value.trim();
+    State.accessFilters.type = document.getElementById('filter-access-type').value;
+    AccessPage.render();
+  });
+  document.getElementById('access-clear-btn').addEventListener('click', () => {
+    State.accessFilters.title = '';
+    State.accessFilters.type = '';
+    document.getElementById('filter-access-title').value = '';
+    document.getElementById('filter-access-type').value = '';
+    AccessPage.render();
+  });
+  document.getElementById('access-export-btn').addEventListener('click', () => AccessPage.exportExcel());
+  document.getElementById('bulk-delete-btn').addEventListener('click', () => DeleteAccessModal.open([...State.selectedAccessIds]));
+  document.getElementById('grant-save-btn').addEventListener('click', () => GrantAccessModal.save());
+  document.getElementById('edit-save-btn').addEventListener('click', () => EditAccessModal.save());
+  document.getElementById('delete-confirm-btn').addEventListener('click', () => DeleteAccessModal.confirm());
+  document.getElementById('confirm-yes-btn').addEventListener('click', () => ConfirmDialog.yes());
+  Router.goToUsers();
+  lucide.createIcons();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
